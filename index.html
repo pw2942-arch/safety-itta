@@ -268,6 +268,14 @@ footer{text-align:center;color:#8793a3;font-size:12px;padding:25px 10px}
       기록 등록
     </button>
 
+    <hr>
+
+    <h3>등록된 온도변화 기록</h3>
+
+    <div id="temperatureList">
+      <p>등록된 기록을 불러오는 중입니다.</p>
+    </div>
+    
     <button type="button" onclick="backToDashboard()">
       대시보드로 돌아가기
     </button>
@@ -323,6 +331,8 @@ function openTemperature() {
   document.getElementById("mainPanel").classList.add("hidden");
   document.getElementById("businessDashboard").classList.add("hidden");
   document.getElementById("temperaturePage").classList.remove("hidden");
+
+  loadTemperatureRecords();
 }
 
 function backToDashboard() {
@@ -924,7 +934,62 @@ async function saveTemperature() {
     alert(error.message || "저장 중 오류가 발생했습니다.");
   }
 }
+async function loadTemperatureRecords() {
+  try {
+    const session = JSON.parse(
+      sessionStorage.getItem("safetyitta_session") || "{}"
+    );
 
+    const businessId = sessionStorage.getItem("safetyitta_business_id");
+    const token = session.access_token;
+
+    const list = document.getElementById("temperatureList");
+
+    if (!businessId || !token) {
+      list.innerHTML = "<p>로그인 정보를 확인할 수 없습니다.</p>";
+      return;
+    }
+
+    const response = await fetch(
+      SUPABASE_URL +
+      "/rest/v1/temperature_records?business_id=eq." +
+      encodeURIComponent(businessId) +
+      "&select=id,location,install_date,sticker_status,memo,photo_url,created_at&order=created_at.desc",
+      {
+        headers: {
+          "apikey": SUPABASE_PUBLISHABLE_KEY,
+          "Authorization": "Bearer " + token
+        }
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("기록을 불러오지 못했습니다.");
+    }
+
+    const records = await response.json();
+
+    if (records.length === 0) {
+      list.innerHTML = "<p>등록된 기록이 없습니다.</p>";
+      return;
+    }
+
+    list.innerHTML = records.map(record => `
+      <div style="border:1px solid #ddd; padding:12px; margin-bottom:12px; border-radius:8px;">
+        <strong>${record.location || ""}</strong>
+        <p>설치일: ${record.install_date || ""}</p>
+        <p>스티커 상태: ${record.sticker_status || ""}</p>
+        <p>관찰 내용: ${record.memo || "내용 없음"}</p>
+        <p>사진 경로: ${record.photo_url ? "사진 첨부됨" : "사진 없음"}</p>
+      </div>
+    `).join("");
+
+  } catch (error) {
+    console.error(error);
+    document.getElementById("temperatureList").innerHTML =
+      "<p>기록을 불러오는 중 오류가 발생했습니다.</p>";
+  }
+}
 /* 페이지 시작 */
 checkRecoveryLink();
 </script>
