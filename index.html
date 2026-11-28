@@ -974,15 +974,48 @@ async function loadTemperatureRecords() {
       return;
     }
 
-    list.innerHTML = records.map(record => `
-      <div style="border:1px solid #ddd; padding:12px; margin-bottom:12px; border-radius:8px;">
-        <strong>${record.location || ""}</strong>
-        <p>설치일: ${record.install_date || ""}</p>
-        <p>스티커 상태: ${record.sticker_status || ""}</p>
-        <p>관찰 내용: ${record.memo || "내용 없음"}</p>
-        <p>사진 경로: ${record.photo_url ? "사진 첨부됨" : "사진 없음"}</p>
-      </div>
-    `).join("");
+    list.innerHTML = await Promise.all(records.map(async record => {
+  let photoHtml = "<p>사진 없음</p>";
+
+  if (record.photo_url) {
+    const photoResponse = await fetch(
+      SUPABASE_URL + "/storage/v1/object/sign/temperature-photos/" +
+      record.photo_url,
+      {
+        method: "POST",
+        headers: {
+          "apikey": SUPABASE_PUBLISHABLE_KEY,
+          "Authorization": "Bearer " + token,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ expiresIn: 3600 })
+      }
+    );
+
+    if (photoResponse.ok) {
+      const photoData = await photoResponse.json();
+      const photoUrl = SUPABASE_URL +
+        "/storage/v1" + photoData.signedURL;
+
+      photoHtml = `
+        <p>첨부 사진</p>
+        <img src="${photoUrl}" style="width:100%; max-width:300px; border-radius:8px;">
+      `;
+    } else {
+      photoHtml = "<p>사진을 불러오지 못했습니다.</p>";
+    }
+  }
+
+  return `
+    <div style="border:1px solid #ddd; padding:12px; margin-bottom:12px; border-radius:8px;">
+      <strong>${record.location || ""}</strong>
+      <p>설치일: ${record.install_date || ""}</p>
+      <p>스티커 상태: ${record.sticker_status || ""}</p>
+      <p>관찰 내용: ${record.memo || "내용 없음"}</p>
+      ${photoHtml}
+    </div>
+  `;
+})).then(items => items.join(""));
 
   } catch (error) {
     console.error(error);
