@@ -461,6 +461,7 @@ async function login() {
 
     sessionStorage.setItem("safetyitta_session", JSON.stringify(result.session));
     sessionStorage.setItem("safetyitta_business", businessName);
+    sessionStorage.setItem("safetyitta_business_id", result.session.business_id);
 
     showBusinessDashboard();
 
@@ -829,6 +830,98 @@ async function changePassword() {
   } finally {
     button.disabled = false;
     button.textContent = "비밀번호 변경";
+  }
+}
+
+async function saveTemperature() {
+  try {
+    const session = JSON.parse(
+      sessionStorage.getItem("safetyitta_session") || "{}"
+    );
+
+    const businessId = sessionStorage.getItem("safetyitta_business_id");
+    const token = session.access_token;
+
+    if (!businessId || !token) {
+      alert("로그인 정보를 확인할 수 없습니다. 다시 로그인해 주세요.");
+      return;
+    }
+
+    const location = document.getElementById("tempLocation").value.trim();
+    const installDate = document.getElementById("tempDate").value;
+    const stickerStatus = document.getElementById("tempStatus").value;
+    const memo = document.getElementById("tempMemo").value.trim();
+    const photo = document.getElementById("tempPhoto").files[0];
+
+    if (!location || !installDate || !stickerStatus) {
+      alert("설치 장소, 설치 날짜, 스티커 상태를 입력해 주세요.");
+      return;
+    }
+
+    let photoPath = null;
+
+    if (photo) {
+      const safeName = photo.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const fileName = Date.now() + "_" + safeName;
+      photoPath = businessId + "/" + fileName;
+
+      const uploadResponse = await fetch(
+        SUPABASE_URL + "/storage/v1/object/temperature-photos/" + photoPath,
+        {
+          method: "POST",
+          headers: {
+            "apikey": SUPABASE_PUBLISHABLE_KEY,
+            "Authorization": "Bearer " + token,
+            "Content-Type": photo.type || "application/octet-stream"
+          },
+          body: photo
+        }
+      );
+
+      if (!uploadResponse.ok) {
+        const error = await uploadResponse.json().catch(() => ({}));
+        throw new Error(error.message || "사진 업로드에 실패했습니다.");
+      }
+    }
+
+    const recordResponse = await fetch(
+      SUPABASE_URL + "/rest/v1/temperature_records",
+      {
+        method: "POST",
+        headers: {
+          "apikey": SUPABASE_PUBLISHABLE_KEY,
+          "Authorization": "Bearer " + token,
+          "Content-Type": "application/json",
+          "Prefer": "return=minimal"
+        },
+        body: JSON.stringify({
+          business_id: businessId,
+          business_name: sessionStorage.getItem("safetyitta_business"),
+          location: location,
+          install_date: installDate,
+          sticker_status: stickerStatus,
+          memo: memo,
+          photo_url: photoPath
+        })
+      }
+    );
+
+    if (!recordResponse.ok) {
+      const error = await recordResponse.json().catch(() => ({}));
+      throw new Error(error.message || "온도변화 기록 저장에 실패했습니다.");
+    }
+
+    alert("온도변화 기록이 저장되었습니다.");
+
+    document.getElementById("tempLocation").value = "";
+    document.getElementById("tempDate").value = "";
+    document.getElementById("tempStatus").value = "";
+    document.getElementById("tempMemo").value = "";
+    document.getElementById("tempPhoto").value = "";
+
+  } catch (error) {
+    console.error(error);
+    alert(error.message || "저장 중 오류가 발생했습니다.");
   }
 }
 
