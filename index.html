@@ -1118,6 +1118,10 @@ async function loadTemperatureRecords() {
       <button type="button" onclick="editTemperature('${record.id}')">
         기록 수정
       </button>
+
+      <button type="button" onclick="deleteTemperature('${record.id}')">
+        기록 삭제
+      </button>
     </div>
   `;
 })).then(items => items.join(""));
