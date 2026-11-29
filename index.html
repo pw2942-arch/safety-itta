@@ -650,8 +650,20 @@ async function loadAdminBusinesses() {
       const email = document.createElement("p");
       email.textContent = "계정: " + (business.login_email || "정보 없음");
 
-      card.append(name, email);
-      list.append(card);
+      const temperatureButton = document.createElement("button");
+temperatureButton.textContent = "온도변화 기록 보기";
+temperatureButton.onclick = () => {
+  loadAdminTemperatureRecords(business.id);
+};
+
+const riskButton = document.createElement("button");
+riskButton.textContent = "위험요인 기록 보기";
+riskButton.onclick = () => {
+  loadAdminRiskRecords(business.id);
+};
+
+card.append(name, email, temperatureButton, riskButton);
+list.append(card);
     });
 
   } catch (error) {
