@@ -598,8 +598,9 @@ async function adminLogin() {
     document.getElementById("adminDashboard").classList.remove("hidden");
 
     showAdminMessage("관리자 로그인에 성공했습니다.");
-    await loadApplications();
-
+await loadApplications();
+await loadAdminBusinesses();
+    
   } catch (error) {
     showAdminMessage(error.message);
 
