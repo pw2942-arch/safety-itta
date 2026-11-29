@@ -1111,6 +1111,9 @@ async function deleteTemperature(recordId) {
       );
 
       photoDeleted = photoDeleteResponse.ok;
+      console.log("사진 삭제 응답:", photoDeleteResponse.status);
+      console.log("사진 삭제 경로:", photoPath);
+      console.log("사진 삭제 결과:", await photoDeleteResponse.clone().text());
 
       if (!photoDeleted) {
         console.error(
