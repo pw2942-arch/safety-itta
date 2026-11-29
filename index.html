@@ -1411,7 +1411,7 @@ async function loadRiskRecords() {
       `;
     }
 
-    list.innerHTML = await Promise.all(records.map(async record => {
+    list.innerHTML = (await Promise.all(records.map(async record => {
       const riskPhotoHtml = await getRiskPhoto(record.risk_photo_url);
       const actionPhotoHtml = await getRiskPhoto(record.action_photo_url);
 
@@ -1440,7 +1440,7 @@ async function loadRiskRecords() {
 
         </div>
       `;
-    })).join("");
+    }))).join("");
 
   } catch (error) {
     console.error(error);
