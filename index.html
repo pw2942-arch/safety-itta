@@ -1834,6 +1834,121 @@ async function loadTemperatureRecords() {
       "<p>기록을 불러오는 중 오류가 발생했습니다.</p>";
   }
 }
+  
+async function loadAdminTemperatureRecords(businessId) {
+  try {
+    const list = document.getElementById("adminBusinessList");
+
+    let area = document.getElementById("adminRecordArea");
+
+    if (!area) {
+      area = document.createElement("div");
+      area.id = "adminRecordArea";
+      area.style.marginTop = "20px";
+      list.insertAdjacentElement("afterend", area);
+    }
+
+    area.textContent = "온도변화 기록을 불러오는 중입니다...";
+
+    if (!adminToken) {
+      throw new Error("관리자 로그인 정보를 확인할 수 없습니다.");
+    }
+
+    const response = await fetch(
+      SUPABASE_URL +
+      "/rest/v1/temperature_records?business_id=eq." +
+      encodeURIComponent(businessId) +
+      "&select=id,location,install_date,sticker_status,memo,photo_url,created_at&order=created_at.desc",
+      {
+        headers: {
+          "apikey": SUPABASE_PUBLISHABLE_KEY,
+          "Authorization": "Bearer " + adminToken
+        }
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("온도변화 기록을 불러오지 못했습니다.");
+    }
+
+    const records = await response.json();
+
+    area.innerHTML = "";
+
+    const heading = document.createElement("h3");
+    heading.textContent = "온도변화 기록";
+    area.appendChild(heading);
+
+    if (records.length === 0) {
+      area.textContent = "등록된 온도변화 기록이 없습니다.";
+      return;
+    }
+
+    for (const record of records) {
+      const card = document.createElement("div");
+      card.className = "application";
+      card.style.marginBottom = "12px";
+
+      const location = document.createElement("h4");
+      location.textContent = record.location || "설치 장소 없음";
+
+      const date = document.createElement("p");
+      date.textContent = "설치일: " + (record.install_date || "");
+
+      const status = document.createElement("p");
+      status.textContent = "스티커 상태: " + (record.sticker_status || "");
+
+      const memo = document.createElement("p");
+      memo.textContent = "관찰 내용: " + (record.memo || "내용 없음");
+
+      card.append(location, date, status, memo);
+
+      if (record.photo_url) {
+        const photoResponse = await fetch(
+          SUPABASE_URL +
+          "/storage/v1/object/sign/temperature-photos/" +
+          record.photo_url,
+          {
+            method: "POST",
+            headers: {
+              "apikey": SUPABASE_PUBLISHABLE_KEY,
+              "Authorization": "Bearer " + adminToken,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ expiresIn: 3600 })
+          }
+        );
+
+        if (photoResponse.ok) {
+          const photoData = await photoResponse.json();
+
+          const img = document.createElement("img");
+          img.src = SUPABASE_URL + "/storage/v1" + photoData.signedURL;
+          img.style.width = "100%";
+          img.style.maxWidth = "300px";
+          img.style.borderRadius = "8px";
+
+          card.appendChild(img);
+        } else {
+          const photoError = document.createElement("p");
+          photoError.textContent = "사진을 불러오지 못했습니다.";
+          card.appendChild(photoError);
+        }
+      }
+
+      area.appendChild(card);
+    }
+
+  } catch (error) {
+    console.error(error);
+
+    const area = document.getElementById("adminRecordArea");
+    if (area) {
+      area.textContent = error.message;
+    }
+  }
+}
+
 /* 페이지 시작 */
 checkRecoveryLink();
 </script>
