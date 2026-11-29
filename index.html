@@ -608,7 +608,57 @@ async function adminLogin() {
     button.textContent = "관리자 로그인";
   }
 }
+/* 관리자 사업장 목록 */
+async function loadAdminBusinesses() {
+  if (!adminToken) return;
 
+  const list = document.getElementById("adminBusinessList");
+  list.textContent = "사업장 목록을 불러오는 중입니다...";
+
+  try {
+    const response = await fetch(
+      SUPABASE_URL +
+      "/rest/v1/businesses?select=id,business_name,login_email&order=business_name.asc",
+      {
+        headers: {
+          "apikey": SUPABASE_PUBLISHABLE_KEY,
+          "Authorization": "Bearer " + adminToken
+        }
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("사업장 목록을 불러오지 못했습니다.");
+    }
+
+    const businesses = await response.json();
+
+    if (!businesses.length) {
+      list.textContent = "등록된 사업장이 없습니다.";
+      return;
+    }
+
+    list.innerHTML = "";
+
+    businesses.forEach(business => {
+      const card = document.createElement("div");
+      card.className = "application";
+
+      const name = document.createElement("h3");
+      name.textContent = business.business_name || "사업장명 없음";
+
+      const email = document.createElement("p");
+      email.textContent = "계정: " + (business.login_email || "정보 없음");
+
+      card.append(name, email);
+      list.append(card);
+    });
+
+  } catch (error) {
+    console.error(error);
+    list.textContent = error.message;
+  }
+}
 /* 가입 신청 목록 */
 async function loadApplications() {
   if (!adminToken) return;
