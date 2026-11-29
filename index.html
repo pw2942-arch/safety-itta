@@ -1037,6 +1037,7 @@ async function editTemperature(recordId) {
 }
 
   
+
 async function deleteTemperature(recordId) {
   if (!confirm("이 온도변화 기록을 삭제하시겠습니까?")) {
     return;
@@ -1054,6 +1055,11 @@ async function deleteTemperature(recordId) {
       throw new Error("로그인 정보를 확인할 수 없습니다.");
     }
 
+    const headers = {
+      "apikey": SUPABASE_PUBLISHABLE_KEY,
+      "Authorization": "Bearer " + token
+    };
+
     const recordResponse = await fetch(
       SUPABASE_URL +
       "/rest/v1/temperature_records?id=eq." +
@@ -1061,12 +1067,7 @@ async function deleteTemperature(recordId) {
       "&business_id=eq." +
       encodeURIComponent(businessId) +
       "&select=photo_url",
-      {
-        headers: {
-          "apikey": SUPABASE_PUBLISHABLE_KEY,
-          "Authorization": "Bearer " + token
-        }
-      }
+      { headers }
     );
 
     if (!recordResponse.ok) {
@@ -1087,10 +1088,7 @@ async function deleteTemperature(recordId) {
       encodeURIComponent(businessId),
       {
         method: "DELETE",
-        headers: {
-          "apikey": SUPABASE_PUBLISHABLE_KEY,
-          "Authorization": "Bearer " + token
-        }
+        headers
       }
     );
 
@@ -1098,7 +1096,43 @@ async function deleteTemperature(recordId) {
       throw new Error("기록 삭제에 실패했습니다.");
     }
 
-    alert("온도변화 기록이 삭제되었습니다.");
+    let photoDeleted = true;
+    const photoPath = records[0].photo_url;
+
+    if (photoPath) {
+      const photoDeleteResponse = await fetch(
+        SUPABASE_URL +
+        "/storage/v1/object/temperature-photos/" +
+        photoPath.split("/").map(encodeURIComponent).join("/"),
+        {
+          method: "DELETE",
+          headers
+        }
+      );
+
+      photoDeleted = photoDeleteResponse.ok;
+
+      if (!photoDeleted) {
+        console.error(
+          "첨부 사진 삭제 실패:",
+          await photoDeleteResponse.text()
+        );
+      }
+    }
+
+    if (photoDeleted) {
+      alert("온도변화 기록과 첨부 사진이 삭제되었습니다.");
+    } else {
+      alert("기록은 삭제되었지만 첨부 사진 삭제에 실패했습니다.");
+    }
+
+    await loadTemperatureRecords();
+
+  } catch (error) {
+    console.error(error);
+    alert(error.message || "기록 삭제 중 오류가 발생했습니다.");
+  }
+}
 
     await loadTemperatureRecords();
 
