@@ -1548,7 +1548,9 @@ async function loadRiskRecords() {
           <button type="button" onclick="editRisk('${record.id}')">
   기록 수정
 </button>
-
+<button type="button" onclick="deleteRisk('${record.id}')">
+  기록 삭제
+</button>
           <p>등록일: ${record.created_at
             ? new Date(record.created_at).toLocaleString("ko-KR")
             : ""}</p>
