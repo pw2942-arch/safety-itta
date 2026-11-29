@@ -276,7 +276,7 @@ footer{text-align:center;color:#8793a3;font-size:12px;padding:25px 10px}
       <p>등록된 기록을 불러오는 중입니다.</p>
     </div>
     
-    <button type="button" onclick="backToDashboard()">
+    <button type="button" ="backToDashboard()">
       대시보드로 돌아가기
     </button>
   </div>
@@ -612,12 +612,12 @@ async function loadApplications() {
         const approve = document.createElement("button");
         approve.className = "approve";
         approve.textContent = "승인";
-        approve.onclick = () => reviewApplication(item.id, "approved");
+        approve. = () => reviewApplication(item.id, "approved");
 
         const reject = document.createElement("button");
         reject.className = "reject";
         reject.textContent = "반려";
-        reject.onclick = () => reviewApplication(item.id, "rejected");
+        reject. = () => reviewApplication(item.id, "rejected");
 
         actions.append(approve, reject);
         card.append(actions);
@@ -847,6 +847,15 @@ let isSavingTemperature = false;
 async function saveTemperature() {
   if (isSavingTemperature) return;
   isSavingTemperature = true;
+
+  const saveButton = document.querySelector(
+  'button[onclick="saveTemperature()"]'
+);
+
+if (saveButton) {
+  saveButton.disabled = true;
+  saveButton.textContent = "저장 중...";
+}
   
   try {
     const session = JSON.parse(
@@ -965,6 +974,11 @@ await loadTemperatureRecords();
   alert(error.message || "저장 중 오류가 발생했습니다.");
 } finally {
   isSavingTemperature = false;
+
+  if (saveButton) {
+    saveButton.disabled = false;
+    saveButton.textContent = "기록 등록";
+  }
 }
 }
 let editingTemperatureId = null;
