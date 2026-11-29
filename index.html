@@ -612,13 +612,12 @@ async function loadApplications() {
         const approve = document.createElement("button");
         approve.className = "approve";
         approve.textContent = "승인";
-        approve. = () => reviewApplication(item.id, "approved");
+        approve.onclick = () => reviewApplication(item.id, "approved");
 
         const reject = document.createElement("button");
         reject.className = "reject";
         reject.textContent = "반려";
-        reject. = () => reviewApplication(item.id, "rejected");
-
+        reject.onclick = () => reviewApplication(item.id, "rejected");
         actions.append(approve, reject);
         card.append(actions);
       }
