@@ -1035,6 +1035,79 @@ async function editTemperature(recordId) {
     alert(error.message || "기록 수정 준비 중 오류가 발생했습니다.");
   }
 }
+
+  
+async function deleteTemperature(recordId) {
+  if (!confirm("이 온도변화 기록을 삭제하시겠습니까?")) {
+    return;
+  }
+
+  try {
+    const session = JSON.parse(
+      sessionStorage.getItem("safetyitta_session") || "{}"
+    );
+
+    const businessId = sessionStorage.getItem("safetyitta_business_id");
+    const token = session.access_token;
+
+    if (!businessId || !token) {
+      throw new Error("로그인 정보를 확인할 수 없습니다.");
+    }
+
+    const recordResponse = await fetch(
+      SUPABASE_URL +
+      "/rest/v1/temperature_records?id=eq." +
+      encodeURIComponent(recordId) +
+      "&business_id=eq." +
+      encodeURIComponent(businessId) +
+      "&select=photo_url",
+      {
+        headers: {
+          "apikey": SUPABASE_PUBLISHABLE_KEY,
+          "Authorization": "Bearer " + token
+        }
+      }
+    );
+
+    if (!recordResponse.ok) {
+      throw new Error("삭제할 기록을 확인하지 못했습니다.");
+    }
+
+    const records = await recordResponse.json();
+
+    if (records.length === 0) {
+      throw new Error("삭제할 기록이 없습니다.");
+    }
+
+    const deleteResponse = await fetch(
+      SUPABASE_URL +
+      "/rest/v1/temperature_records?id=eq." +
+      encodeURIComponent(recordId) +
+      "&business_id=eq." +
+      encodeURIComponent(businessId),
+      {
+        method: "DELETE",
+        headers: {
+          "apikey": SUPABASE_PUBLISHABLE_KEY,
+          "Authorization": "Bearer " + token
+        }
+      }
+    );
+
+    if (!deleteResponse.ok) {
+      throw new Error("기록 삭제에 실패했습니다.");
+    }
+
+    alert("온도변화 기록이 삭제되었습니다.");
+
+    await loadTemperatureRecords();
+
+  } catch (error) {
+    console.error(error);
+    alert(error.message || "기록 삭제 중 오류가 발생했습니다.");
+  }
+}
+
 async function loadTemperatureRecords() {
   try {
     const session = JSON.parse(
