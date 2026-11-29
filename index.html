@@ -842,8 +842,12 @@ async function changePassword() {
     button.textContent = "비밀번호 변경";
   }
 }
-
+let isSavingTemperature = false;
+  
 async function saveTemperature() {
+  if (isSavingTemperature) return;
+  isSavingTemperature = true;
+  
   try {
     const session = JSON.parse(
       sessionStorage.getItem("safetyitta_session") || "{}"
@@ -867,7 +871,15 @@ async function saveTemperature() {
       alert("설치 장소, 설치 날짜, 스티커 상태를 입력해 주세요.");
       return;
     }
+if (photo && photo.size > 5 * 1024 * 1024) {
+  alert("사진은 5MB 이하의 파일만 첨부할 수 있습니다.");
+  return;
+}
 
+if (photo && photo.type && !photo.type.startsWith("image/")) {
+  alert("이미지 파일만 첨부할 수 있습니다.");
+  return;
+}
     let photoPath = null;
 
     if (photo) {
@@ -949,9 +961,11 @@ document.getElementById("tempPhoto").value = "";
 await loadTemperatureRecords();
 
   } catch (error) {
-    console.error(error);
-    alert(error.message || "저장 중 오류가 발생했습니다.");
-  }
+  console.error(error);
+  alert(error.message || "저장 중 오류가 발생했습니다.");
+} finally {
+  isSavingTemperature = false;
+}
 }
 let editingTemperatureId = null;
 
