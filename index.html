@@ -1134,14 +1134,6 @@ async function deleteTemperature(recordId) {
   }
 }
 
-    await loadTemperatureRecords();
-
-  } catch (error) {
-    console.error(error);
-    alert(error.message || "기록 삭제 중 오류가 발생했습니다.");
-  }
-}
-
 async function loadTemperatureRecords() {
   try {
     const session = JSON.parse(
