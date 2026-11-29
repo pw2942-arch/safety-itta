@@ -900,6 +900,7 @@ async function changePassword() {
 let isSavingTemperature = false;
   
 let isSavingRisk = false;
+let editingRiskId = null;  
 
 async function saveRisk() {
   if (isSavingRisk) return;
@@ -977,47 +978,99 @@ async function saveRisk() {
       return photoPath;
     }
 
-    const riskPhotoPath = await uploadRiskPhoto(riskPhoto);
-    const actionPhotoPath = await uploadRiskPhoto(actionPhoto);
+   let existingRecord = null;
 
-    const recordBody = {
-      business_id: businessId,
-      business_name: sessionStorage.getItem("safetyitta_business"),
-      risk_location: location,
-      risk_content: content,
-      risk_photo_url: riskPhotoPath,
-      action_content: actionContent || null,
-      action_photo_url: actionPhotoPath,
-      status: status
-    };
-
-    const response = await fetch(
-      SUPABASE_URL + "/rest/v1/risk_records",
-      {
-        method: "POST",
-        headers: {
-          "apikey": SUPABASE_PUBLISHABLE_KEY,
-          "Authorization": "Bearer " + token,
-          "Content-Type": "application/json",
-          "Prefer": "return=minimal"
-        },
-        body: JSON.stringify(recordBody)
+if (editingRiskId) {
+  const existingResponse = await fetch(
+    SUPABASE_URL +
+    "/rest/v1/risk_records?id=eq." +
+    encodeURIComponent(editingRiskId) +
+    "&business_id=eq." +
+    encodeURIComponent(businessId) +
+    "&select=risk_photo_url,action_photo_url",
+    {
+      headers: {
+        "apikey": SUPABASE_PUBLISHABLE_KEY,
+        "Authorization": "Bearer " + token
       }
-    );
-
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({}));
-      throw new Error(error.message || "위험요인 기록 저장에 실패했습니다.");
     }
+  );
 
-    alert("위험요인 기록이 저장되었습니다.");
+  if (!existingResponse.ok) {
+    throw new Error("기존 사진 정보를 불러오지 못했습니다.");
+  }
 
+  const existingRecords = await existingResponse.json();
+  existingRecord = existingRecords[0];
+
+  if (!existingRecord) {
+    throw new Error("수정할 기록을 찾을 수 없습니다.");
+  }
+}
+
+const riskPhotoPath =
+  await uploadRiskPhoto(riskPhoto) ||
+  existingRecord?.risk_photo_url ||
+  null;
+
+const actionPhotoPath =
+  await uploadRiskPhoto(actionPhoto) ||
+  existingRecord?.action_photo_url ||
+  null;
+
+const recordBody = {
+  business_id: businessId,
+  business_name: sessionStorage.getItem("safetyitta_business"),
+  risk_location: location,
+  risk_content: content,
+  risk_photo_url: riskPhotoPath,
+  action_content: actionContent || null,
+  action_photo_url: actionPhotoPath,
+  status: status,
+  updated_at: new Date().toISOString()
+};
+
+const isEditing = editingRiskId !== null;
+
+const response = await fetch(
+  SUPABASE_URL +
+  "/rest/v1/risk_records" +
+  (isEditing
+    ? "?id=eq." + encodeURIComponent(editingRiskId) +
+      "&business_id=eq." + encodeURIComponent(businessId)
+    : ""),
+  {
+    method: isEditing ? "PATCH" : "POST",
+    headers: {
+      "apikey": SUPABASE_PUBLISHABLE_KEY,
+      "Authorization": "Bearer " + token,
+      "Content-Type": "application/json",
+      "Prefer": "return=minimal"
+    },
+    body: JSON.stringify(recordBody)
+  }
+);
+
+if (!response.ok) {
+  const error = await response.json().catch(() => ({}));
+  throw new Error(error.message || "위험요인 기록 저장에 실패했습니다.");
+}
+   alert(
+  editingRiskId
+    ? "위험요인 기록이 수정되었습니다."
+    : "위험요인 기록이 저장되었습니다."
+);
+
+editingRiskId = null;
     document.getElementById("riskLocation").value = "";
     document.getElementById("riskContent").value = "";
     document.getElementById("actionContent").value = "";
     document.getElementById("riskPhoto").value = "";
     document.getElementById("actionPhoto").value = "";
     document.getElementById("riskStatus").value = "발견";
+    if (saveButton) {
+  saveButton.textContent = "위험요인 기록 등록";
+}
 
     await loadRiskRecords();
 
@@ -1329,7 +1382,66 @@ async function deleteTemperature(recordId) {
     alert(error.message || "기록 삭제 중 오류가 발생했습니다.");
   }
 }
+async function editRisk(recordId) {
+  try {
+    const session = JSON.parse(
+      sessionStorage.getItem("safetyitta_session") || "{}"
+    );
 
+    const businessId = sessionStorage.getItem("safetyitta_business_id");
+    const token = session.access_token;
+
+    const response = await fetch(
+      SUPABASE_URL +
+      "/rest/v1/risk_records?id=eq." +
+      encodeURIComponent(recordId) +
+      "&business_id=eq." +
+      encodeURIComponent(businessId) +
+      "&select=id,risk_location,risk_content,action_content,status",
+      {
+        headers: {
+          "apikey": SUPABASE_PUBLISHABLE_KEY,
+          "Authorization": "Bearer " + token
+        }
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("기록을 불러오지 못했습니다.");
+    }
+
+    const records = await response.json();
+
+    if (records.length === 0) {
+      alert("수정할 기록을 찾을 수 없습니다.");
+      return;
+    }
+
+    const record = records[0];
+
+    editingRiskId = record.id;
+    const saveButton = document.getElementById("saveRiskButton");
+
+if (saveButton) {
+  saveButton.textContent = "위험요인 기록 수정";
+}
+
+    document.getElementById("riskLocation").value = record.risk_location || "";
+    document.getElementById("riskContent").value = record.risk_content || "";
+    document.getElementById("actionContent").value = record.action_content || "";
+    document.getElementById("riskStatus").value = record.status || "발견";
+
+    document.getElementById("riskLocation").scrollIntoView({
+      behavior: "smooth"
+    });
+
+    alert("기존 기록을 불러왔습니다. 내용을 수정해 주세요.");
+
+  } catch (error) {
+    console.error(error);
+    alert(error.message || "기록 수정 준비 중 오류가 발생했습니다.");
+  }
+}
 async function loadRiskRecords() {
   const list = document.getElementById("riskList");
 
@@ -1433,6 +1545,9 @@ async function loadRiskRecords() {
           ${actionPhotoHtml}
 
           <p>조치 상태: <strong>${escapeHtml(record.status)}</strong></p>
+          <button type="button" onclick="editRisk('${record.id}')">
+  기록 수정
+</button>
 
           <p>등록일: ${record.created_at
             ? new Date(record.created_at).toLocaleString("ko-KR")
