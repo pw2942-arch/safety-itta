@@ -102,7 +102,7 @@ footer{text-align:center;color:#8793a3;font-size:12px;padding:25px 10px}
 
   <section class="panel" id="mainPanel">
     <div class="tabs">
-      <button id="loginTab" class="active" onclick="showPage('login')">사업장 로그인</button>
+      < id="loginTab" class="active" onclick="showPage('login')">사업장 로그인</button>
       <button id="joinTab" onclick="showPage('join')">이용 신청</button>
       <button id="adminTab" onclick="showPage('admin')">소방서 관리자</button>
     </div>
@@ -264,7 +264,7 @@ footer{text-align:center;color:#8793a3;font-size:12px;padding:25px 10px}
     <label>설치 및 관찰 사진</label>
     <input type="file" id="tempPhoto" accept="image/*" capture="environment">
 
-    <button type="button" onclick="saveTemperature()">
+    <button type="button" id="saveTemperatureButton" onclick="saveTemperature()">
       기록 등록
     </button>
 
@@ -848,9 +848,7 @@ async function saveTemperature() {
   if (isSavingTemperature) return;
   isSavingTemperature = true;
 
-  const saveButton = document.querySelector(
-  'button[onclick="saveTemperature()"]'
-);
+  const saveButton = document.getElementById("saveTemperatureButton");
 
 if (saveButton) {
   saveButton.disabled = true;
