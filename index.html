@@ -1949,6 +1949,143 @@ async function loadAdminTemperatureRecords(businessId) {
   }
 }
 
+  
+async function loadAdminRiskRecords(businessId) {
+  let area = document.getElementById("adminRecordArea");
+
+  if (!area) {
+    area = document.createElement("div");
+    area.id = "adminRecordArea";
+    area.style.marginTop = "20px";
+
+    document.getElementById("adminBusinessList")
+      .insertAdjacentElement("afterend", area);
+  }
+
+  try {
+    area.textContent = "위험요인 기록을 불러오는 중입니다...";
+
+    if (!adminToken) {
+      throw new Error("관리자 로그인 정보를 확인할 수 없습니다.");
+    }
+
+    const response = await fetch(
+      SUPABASE_URL +
+      "/rest/v1/risk_records?business_id=eq." +
+      encodeURIComponent(businessId) +
+      "&select=id,risk_location,risk_content,risk_photo_url,action_content,action_photo_url,status,created_at&order=created_at.desc",
+      {
+        headers: {
+          "apikey": SUPABASE_PUBLISHABLE_KEY,
+          "Authorization": "Bearer " + adminToken
+        }
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("위험요인 기록을 불러오지 못했습니다.");
+    }
+
+    const records = await response.json();
+
+    area.innerHTML = "";
+
+    const heading = document.createElement("h3");
+    heading.textContent = "위험요인 기록";
+    area.appendChild(heading);
+
+    if (records.length === 0) {
+      area.textContent = "등록된 위험요인 기록이 없습니다.";
+      return;
+    }
+
+    async function showPhoto(path, card, label) {
+      const title = document.createElement("p");
+      title.textContent = label;
+      card.appendChild(title);
+
+      if (!path) {
+        const noPhoto = document.createElement("p");
+        noPhoto.textContent = "사진 없음";
+        card.appendChild(noPhoto);
+        return;
+      }
+
+      const photoResponse = await fetch(
+        SUPABASE_URL +
+        "/storage/v1/object/sign/temperature-photos/" +
+        path.split("/").map(encodeURIComponent).join("/"),
+        {
+          method: "POST",
+          headers: {
+            "apikey": SUPABASE_PUBLISHABLE_KEY,
+            "Authorization": "Bearer " + adminToken,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ expiresIn: 3600 })
+        }
+      );
+
+      if (!photoResponse.ok) {
+        const errorText = document.createElement("p");
+        errorText.textContent = "사진을 불러오지 못했습니다.";
+        card.appendChild(errorText);
+        return;
+      }
+
+      const photoData = await photoResponse.json();
+
+      const img = document.createElement("img");
+      img.src = SUPABASE_URL + "/storage/v1" + photoData.signedURL;
+      img.style.width = "100%";
+      img.style.maxWidth = "300px";
+      img.style.borderRadius = "8px";
+
+      card.appendChild(img);
+    }
+
+    for (const record of records) {
+      const card = document.createElement("div");
+      card.className = "application";
+      card.style.marginBottom = "12px";
+
+      const location = document.createElement("h4");
+      location.textContent = record.risk_location || "장소 정보 없음";
+
+      const risk = document.createElement("p");
+      risk.textContent = "위험요인: " + (record.risk_content || "");
+
+      const action = document.createElement("p");
+      action.textContent = "개선조치: " + (record.action_content || "조치 내용 없음");
+
+      const status = document.createElement("p");
+      status.textContent = "조치 상태: " + (record.status || "");
+
+      const date = document.createElement("p");
+      date.textContent = "등록일: " +
+        (record.created_at
+          ? new Date(record.created_at).toLocaleString("ko-KR")
+          : "");
+
+      card.append(location, risk);
+
+      await showPhoto(record.risk_photo_url, card, "발견 사진");
+
+      card.append(action);
+
+      await showPhoto(record.action_photo_url, card, "조치 후 사진");
+
+      card.append(status, date);
+      area.appendChild(card);
+    }
+
+  } catch (error) {
+    console.error(error);
+    area.textContent = error.message || "위험요인 기록 조회 중 오류가 발생했습니다.";
+  }
+}
+
+  
 /* 페이지 시작 */
 checkRecoveryLink();
 </script>
