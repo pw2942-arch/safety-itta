@@ -609,6 +609,7 @@ await loadAdminBusinesses();
     button.textContent = "관리자 로그인";
   }
 }
+
 /* 관리자 사업장 목록 */
 async function loadAdminBusinesses() {
   if (!adminToken) return;
@@ -617,15 +618,15 @@ async function loadAdminBusinesses() {
   list.textContent = "사업장 목록을 불러오는 중입니다...";
 
   try {
+    const headers = {
+      "apikey": SUPABASE_PUBLISHABLE_KEY,
+      "Authorization": "Bearer " + adminToken
+    };
+
     const response = await fetch(
       SUPABASE_URL +
       "/rest/v1/businesses?select=id,business_name,login_email&order=business_name.asc",
-      {
-        headers: {
-          "apikey": SUPABASE_PUBLISHABLE_KEY,
-          "Authorization": "Bearer " + adminToken
-        }
-      }
+      { headers }
     );
 
     if (!response.ok) {
@@ -637,6 +638,36 @@ async function loadAdminBusinesses() {
     if (!businesses.length) {
       list.textContent = "등록된 사업장이 없습니다.";
       return;
+    }
+
+    let riskMap = {};
+    let riskLoadFailed = false;
+
+    const riskResponse = await fetch(
+      SUPABASE_URL +
+      "/rest/v1/risk_records?select=business_id,status",
+      { headers }
+    );
+
+    if (riskResponse.ok) {
+      const riskRecords = await riskResponse.json();
+
+      riskRecords.forEach(record => {
+        if (!riskMap[record.business_id]) {
+          riskMap[record.business_id] = {
+            발견: 0,
+            "조치 중": 0,
+            "조치 완료": 0
+          };
+        }
+
+        if (riskMap[record.business_id][record.status] !== undefined) {
+          riskMap[record.business_id][record.status]++;
+        }
+      });
+    } else {
+      riskLoadFailed = true;
+      console.error("위험요인 상태 조회 실패");
     }
 
     list.innerHTML = "";
@@ -651,20 +682,51 @@ async function loadAdminBusinesses() {
       const email = document.createElement("p");
       email.textContent = "계정: " + (business.login_email || "정보 없음");
 
+      const status = document.createElement("p");
+
+      if (riskLoadFailed) {
+        status.textContent = "안전관리 상태: 확인 불가";
+      } else {
+        const counts = riskMap[business.id] || {
+          발견: 0,
+          "조치 중": 0,
+          "조치 완료": 0
+        };
+
+        const total =
+          counts.발견 + counts["조치 중"] + counts["조치 완료"];
+
+        if (total === 0) {
+          status.textContent = "안전관리 상태: 기록 없음";
+        } else if (counts.발견 === 0 && counts["조치 중"] === 0) {
+          status.textContent = "안전관리 상태: 조치 완료";
+        } else {
+          status.textContent = "안전관리 상태: 조치 필요";
+        }
+
+        const detail = document.createElement("p");
+        detail.textContent =
+          "발견 " + counts.발견 + "건 / 조치 중 " +
+          counts["조치 중"] + "건 / 조치 완료 " +
+          counts["조치 완료"] + "건";
+
+        card.appendChild(detail);
+      }
+
       const temperatureButton = document.createElement("button");
-temperatureButton.textContent = "온도변화 기록 보기";
-temperatureButton.onclick = () => {
-  loadAdminTemperatureRecords(business.id);
-};
+      temperatureButton.textContent = "온도변화 기록 보기";
+      temperatureButton.onclick = () => {
+        loadAdminTemperatureRecords(business.id);
+      };
 
-const riskButton = document.createElement("button");
-riskButton.textContent = "위험요인 기록 보기";
-riskButton.onclick = () => {
-  loadAdminRiskRecords(business.id);
-};
+      const riskButton = document.createElement("button");
+      riskButton.textContent = "위험요인 기록 보기";
+      riskButton.onclick = () => {
+        loadAdminRiskRecords(business.id);
+      };
 
-card.append(name, email, temperatureButton, riskButton);
-list.append(card);
+      card.append(name, email, status, temperatureButton, riskButton);
+      list.append(card);
     });
 
   } catch (error) {
@@ -672,6 +734,7 @@ list.append(card);
     list.textContent = error.message;
   }
 }
+
 /* 가입 신청 목록 */
 async function loadApplications() {
   if (!adminToken) return;
