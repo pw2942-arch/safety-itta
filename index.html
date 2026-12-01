@@ -889,6 +889,8 @@ async function loadApplications() {
       if (item.login_email) {
         const email = document.createElement("p");
         email.textContent = " " + item.login_email;
+        email.style.overflowWrap = "anywhere";
+        email.style.wordBreak = "break-word";
         card.append(email);
       }
 
