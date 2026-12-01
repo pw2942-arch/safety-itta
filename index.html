@@ -1436,8 +1436,31 @@ if (!recordResponse.ok) {
   const error = await recordResponse.json().catch(() => ({}));
   throw new Error(error.message || "기록 저장에 실패했습니다.");
 }
+if (isEditing && photoPath && editingTemperaturePhotoPath) {
+  const oldPhotoDeleteResponse = await fetch(
+    SUPABASE_URL +
+    "/storage/v1/object/temperature-photos/" +
+    editingTemperaturePhotoPath.split("/").map(encodeURIComponent).join("/"),
+    {
+      method: "DELETE",
+      headers: {
+        "apikey": SUPABASE_PUBLISHABLE_KEY,
+        "Authorization": "Bearer " + token
+      }
+    }
+  );
 
+  console.log("기존 사진 삭제 응답:", oldPhotoDeleteResponse.status);
+  console.log("기존 사진 삭제 경로:", editingTemperaturePhotoPath);
+  if (!oldPhotoDeleteResponse.ok) {
+  console.error(
+    "기존 사진 삭제 실패:",
+    await oldPhotoDeleteResponse.text()
+  );
+}
+}
 editingTemperatureId = null;
+editingTemperaturePhotoPath = null;
 
 alert(isEditing
   ? "온도변화 기록이 수정되었습니다."
@@ -1463,7 +1486,10 @@ await loadTemperatureRecords();
   }
 }
 }
+
 let editingTemperatureId = null;
+let editingTemperaturePhotoPath = null;
+  
 
 async function editTemperature(recordId) {
   try {
@@ -1480,7 +1506,7 @@ async function editTemperature(recordId) {
       encodeURIComponent(recordId) +
       "&business_id=eq." +
       encodeURIComponent(businessId) +
-      "&select=id,location,install_date,sticker_status,memo",
+      "&select=id,location,install_date,sticker_status,memo,photo_url",
       {
         headers: {
           "apikey": SUPABASE_PUBLISHABLE_KEY,
@@ -1503,6 +1529,7 @@ async function editTemperature(recordId) {
     const record = records[0];
 
     editingTemperatureId = record.id;
+    editingTemperaturePhotoPath = record.photo_url || null;
 
     document.getElementById("tempLocation").value = record.location || "";
     document.getElementById("tempDate").value = record.install_date || "";
