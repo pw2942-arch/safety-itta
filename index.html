@@ -127,7 +127,32 @@ footer{text-align:center;color:#8793a3;font-size:12px;padding:25px 10px}
   }
 
 }
+/* 모바일 입력창 및 버튼 크기 조정 */
+@media screen and (max-width: 600px) {
+  input:not([type="file"]),
+  select {
+    height: 42px !important;
+    min-height: 42px !important;
+    padding: 6px 10px !important;
+  }
 
+  textarea {
+    height: 90px !important;
+    min-height: 90px !important;
+    padding: 8px !important;
+  }
+
+  input[type="file"] {
+    min-height: 40px !important;
+    font-size: 14px !important;
+  }
+
+  button {
+    min-height: 40px !important;
+    padding: 8px 12px !important;
+    font-size: 15px !important;
+  }
+}
 </style>
 </head>
 
