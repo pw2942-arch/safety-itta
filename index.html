@@ -781,6 +781,8 @@ async function loadAdminBusinesses() {
 
       const email = document.createElement("p");
       email.textContent = "계정: " + (business.login_email || "정보 없음");
+      email.style.overflowWrap = "anywhere";
+      email.style.wordBreak = "break-word";
 
       const status = document.createElement("p");
 
@@ -886,7 +888,7 @@ async function loadApplications() {
 
       if (item.login_email) {
         const email = document.createElement("p");
-        email.textContent = "계정: " + item.login_email;
+        email.textContent = " " + item.login_email;
         card.append(email);
       }
 
