@@ -2089,6 +2089,7 @@ async function appendPhoto(path, label) {
   }
 }
 
+console.log("발견 사진 경로:", record.risk_photo_url);
 await appendPhoto(record.risk_photo_url, "발견 사진");
 
 card.appendChild(action);
