@@ -1140,6 +1140,8 @@ let isSavingTemperature = false;
   
 let isSavingRisk = false;
 let editingRiskId = null;  
+let editingRiskPhotoPath = null;
+let editingActionPhotoPath = null;
 
 async function saveRisk() {
   if (isSavingRisk) return;
@@ -1294,6 +1296,38 @@ if (!response.ok) {
   const error = await response.json().catch(() => ({}));
   throw new Error(error.message || "위험요인 기록 저장에 실패했습니다.");
 }
+    if (isEditing) {
+  const oldPhotoPathsToDelete = [];
+
+  if (riskPhoto && editingRiskPhotoPath) {
+    oldPhotoPathsToDelete.push(editingRiskPhotoPath);
+  }
+
+  if (actionPhoto && editingActionPhotoPath) {
+    oldPhotoPathsToDelete.push(editingActionPhotoPath);
+  }
+
+  for (const oldPath of oldPhotoPathsToDelete) {
+    const deleteResponse = await fetch(
+      SUPABASE_URL +
+      "/storage/v1/object/temperature-photos/" +
+      oldPath.split("/").map(encodeURIComponent).join("/"),
+      {
+        method: "DELETE",
+        headers: {
+          "apikey": SUPABASE_PUBLISHABLE_KEY,
+          "Authorization": "Bearer " + token
+        }
+      }
+    );
+
+    console.log("위험요인 기존 사진 삭제:", deleteResponse.status, oldPath);
+
+    if (!deleteResponse.ok) {
+      console.error("기존 사진 삭제 실패:", await deleteResponse.text());
+    }
+  }
+}
    alert(
   editingRiskId
     ? "위험요인 기록이 수정되었습니다."
@@ -1301,6 +1335,9 @@ if (!response.ok) {
 );
 
 editingRiskId = null;
+editingRiskPhotoPath = null;
+editingActionPhotoPath = null;
+    
     document.getElementById("riskLocation").value = "";
     document.getElementById("riskContent").value = "";
     document.getElementById("actionContent").value = "";
@@ -1663,7 +1700,7 @@ async function editRisk(recordId) {
       encodeURIComponent(recordId) +
       "&business_id=eq." +
       encodeURIComponent(businessId) +
-      "&select=id,risk_location,risk_content,action_content,status",
+     "&select=id,risk_location,risk_content,risk_photo_url,action_content,action_photo_url,status",
       {
         headers: {
           "apikey": SUPABASE_PUBLISHABLE_KEY,
@@ -1686,6 +1723,9 @@ async function editRisk(recordId) {
     const record = records[0];
 
     editingRiskId = record.id;
+    editingRiskPhotoPath = record.risk_photo_url || null;
+    editingActionPhotoPath = record.action_photo_url || null;
+    
     const saveButton = document.getElementById("saveRiskButton");
 
 if (saveButton) {
