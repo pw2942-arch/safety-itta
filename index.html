@@ -1992,7 +1992,7 @@ async function loadActionRecords() {
       SUPABASE_URL +
       "/rest/v1/risk_records?business_id=eq." +
       encodeURIComponent(businessId) +
-      "&select=id,risk_location,risk_content,action_content,action_photo_url,status,created_at&order=created_at.desc",
+      "&select=id,risk_location,risk_content,risk_photo_url,action_content,action_photo_url,status,created_at&order=created_at.desc",
       {
         headers: {
           "apikey": SUPABASE_PUBLISHABLE_KEY,
