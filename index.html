@@ -2181,7 +2181,9 @@ async function loadTemperatureRecords() {
 
       photoHtml = `
         <p>첨부 사진</p>
-        <img src="${photoUrl}" style="width:100%; max-width:300px; border-radius:8px;">
+        <img src="${photoUrl}" 
+     onclick="window.open(this.src, '_blank')"
+     style="width:100%; max-width:300px; border-radius:8px; cursor:zoom-in;">
       `;
     } else {
       photoHtml = "<p>사진을 불러오지 못했습니다.</p>";
