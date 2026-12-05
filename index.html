@@ -946,10 +946,21 @@ async function createRegistrationCode() {
       }
     );
 
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({}));
-      throw new Error(error.message || "가입코드 발급에 실패했습니다.");
-    }
+if (!response.ok) {
+  const error = await response.json().catch(() => ({}));
+
+  if (
+    error.code === "23505" ||
+    (error.message || "").includes("duplicate key")
+  ) {
+    throw new Error("이미 발급된 가입코드입니다. 다른 코드를 입력해 주세요.");
+  }
+
+  throw new Error(
+    error.message || "가입코드 발급에 실패했습니다."
+  );
+}
+
 
     alert("가입코드가 발급되었습니다.");
 
