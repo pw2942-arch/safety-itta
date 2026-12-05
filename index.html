@@ -2469,5 +2469,14 @@ async function loadAdminRiskRecords(businessId) {
 checkRecoveryLink();
 </script>
 
+  <script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js")
+      .then(() => console.log("SAFE ON 앱 설치 준비 완료"))
+      .catch((error) => console.error("서비스 워커 등록 실패:", error));
+  });
+}
+</script>
 </body>
 </html>
