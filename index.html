@@ -1031,6 +1031,16 @@ async function loadRegistrationCodes() {
         : "만료일: 없음";
 
       card.append(name, code, status, expiry);
+
+if (!item.used_at) {
+  const deleteButton = document.createElement("button");
+  deleteButton.className = "reject";
+  deleteButton.textContent = "삭제";
+  deleteButton.onclick = () =>
+    deleteRegistrationCode(item.registration_code);
+
+  card.append(deleteButton);
+}
       list.append(card);
     });
 
@@ -1040,6 +1050,44 @@ async function loadRegistrationCodes() {
   }
 }
 
+/* 가입코드 삭제 */
+async function deleteRegistrationCode(registrationCode) {
+  if (!adminToken) {
+    alert("관리자 로그인이 필요합니다.");
+    return;
+  }
+
+  if (!confirm("이 가입코드를 삭제하시겠습니까?")) {
+    return;
+  }
+
+  try {
+    const response = await fetch(
+      SUPABASE_URL +
+      "/rest/v1/business_registration_codes?registration_code=eq." +
+      encodeURIComponent(registrationCode),
+      {
+        method: "DELETE",
+        headers: {
+          "apikey": SUPABASE_PUBLISHABLE_KEY,
+          "Authorization": "Bearer " + adminToken
+        }
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("가입코드 삭제에 실패했습니다.");
+    }
+
+    alert("가입코드가 삭제되었습니다.");
+    await loadRegistrationCodes();
+
+  } catch (error) {
+    console.error(error);
+    alert(error.message);
+  }
+}
+  
 /* 가입 신청 목록 */
 async function loadApplications() {
   if (!adminToken) return;
