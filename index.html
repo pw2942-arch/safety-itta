@@ -290,6 +290,13 @@ footer{text-align:center;color:#8793a3;font-size:12px;padding:25px 10px}
 
 <div id="registrationCodeList" style="margin-top:15px"></div>
 
+<button
+  class="secondary"
+  onclick="loadRegistrationCodes()"
+>
+  발급 코드 목록 새로고침
+</button>        
+        
 <hr style="margin:25px 0;">
  
 <button class="secondary" onclick="loadAdminBusinesses()">
@@ -758,6 +765,7 @@ async function adminLogin() {
     showAdminMessage("관리자 로그인에 성공했습니다.");
 await loadApplications();
 await loadAdminBusinesses();
+await loadRegistrationCodes();    
     
   } catch (error) {
     showAdminMessage(error.message);
@@ -886,6 +894,132 @@ async function loadAdminBusinesses() {
       };
 
       card.append(name, email, status, temperatureButton, riskButton);
+      list.append(card);
+    });
+
+  } catch (error) {
+    console.error(error);
+    list.textContent = error.message;
+  }
+}
+
+
+/* 가입코드 발급 */
+async function createRegistrationCode() {
+  if (!adminToken) {
+    alert("관리자 로그인이 필요합니다.");
+    return;
+  }
+
+  const businessName = document
+    .getElementById("codeBusinessName").value.trim();
+
+  const registrationCode = document
+    .getElementById("codeRegistration").value.trim();
+
+  const expiryDate = document
+    .getElementById("codeExpiry").value;
+
+  if (!businessName || !registrationCode) {
+    alert("사업장명과 가입코드를 입력해 주세요.");
+    return;
+  }
+
+  try {
+    const response = await fetch(
+      SUPABASE_URL + "/rest/v1/business_registration_codes",
+      {
+        method: "POST",
+        headers: {
+          "apikey": SUPABASE_PUBLISHABLE_KEY,
+          "Authorization": "Bearer " + adminToken,
+          "Content-Type": "application/json",
+          "Prefer": "return=representation"
+        },
+        body: JSON.stringify({
+          business_name: businessName,
+          registration_code: registrationCode,
+          expires_at: expiryDate
+            ? new Date(expiryDate + "T23:59:59+09:00").toISOString()
+            : null
+        })
+      }
+    );
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({}));
+      throw new Error(error.message || "가입코드 발급에 실패했습니다.");
+    }
+
+    alert("가입코드가 발급되었습니다.");
+
+    document.getElementById("codeBusinessName").value = "";
+    document.getElementById("codeRegistration").value = "";
+    document.getElementById("codeExpiry").value = "";
+
+    await loadRegistrationCodes();
+
+  } catch (error) {
+    console.error(error);
+    alert(error.message);
+  }
+}
+
+/* 가입코드 목록 조회 */
+async function loadRegistrationCodes() {
+  if (!adminToken) return;
+
+  const list = document.getElementById("registrationCodeList");
+  list.textContent = "가입코드 목록을 불러오는 중입니다...";
+
+  try {
+    const response = await fetch(
+      SUPABASE_URL +
+      "/rest/v1/business_registration_codes?select=business_name,registration_code,created_at,expires_at,used_at&order=created_at.desc",
+      {
+        headers: {
+          "apikey": SUPABASE_PUBLISHABLE_KEY,
+          "Authorization": "Bearer " + adminToken
+        }
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("가입코드 목록을 불러오지 못했습니다.");
+    }
+
+    const rows = await response.json();
+
+    list.innerHTML = "";
+
+    if (!rows.length) {
+      list.textContent = "발급된 가입코드가 없습니다.";
+      return;
+    }
+
+    rows.forEach(item => {
+      const card = document.createElement("div");
+      card.className = "application";
+
+      const name = document.createElement("h3");
+      name.textContent = item.business_name;
+
+      const code = document.createElement("p");
+      code.textContent = "가입코드: " + item.registration_code;
+
+      const status = document.createElement("p");
+      status.textContent = item.used_at
+        ? "사용 완료"
+        : item.expires_at && new Date(item.expires_at) <= new Date()
+          ? "기간 만료"
+          : "미사용";
+
+      const expiry = document.createElement("p");
+      expiry.textContent = item.expires_at
+        ? "만료일: " + new Date(item.expires_at).toLocaleDateString("ko-KR")
+        : "만료일: 없음";
+
+      card.append(name, code, status, expiry);
       list.append(card);
     });
 
