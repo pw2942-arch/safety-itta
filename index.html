@@ -2087,12 +2087,20 @@ async function appendPhoto(path, label) {
 
   if (photoResponse.ok) {
     const photoData = await photoResponse.json();
-    const img = document.createElement("img");
-    img.src = SUPABASE_URL + "/storage/v1" + photoData.signedURL;
-    img.style.width = "100%";
-    img.style.maxWidth = "300px";
-    img.style.borderRadius = "8px";
-    card.appendChild(img);
+const img = document.createElement("img");
+img.src = SUPABASE_URL + "/storage/v1" + photoData.signedURL;
+img.style.width = "100%";
+img.style.maxWidth = "300px";
+img.style.borderRadius = "8px";
+img.style.cursor = "zoom-in";
+
+const photoLink = document.createElement("a");
+photoLink.href = img.src;
+photoLink.target = "_blank";
+photoLink.rel = "noopener noreferrer";
+photoLink.appendChild(img);
+
+card.appendChild(photoLink);
   } else {
     const photoError = document.createElement("p");
     photoError.textContent = "사진을 불러오지 못했습니다.";
