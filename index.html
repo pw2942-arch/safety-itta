@@ -1934,7 +1934,8 @@ async function loadRiskRecords() {
 
       return `
         <img src="${photoUrl}"
-          style="width:100%; max-width:300px; border-radius:8px;">
+     onclick="window.open(this.src, '_blank')"
+     style="width:100%; max-width:300px; border-radius:8px; cursor:zoom-in;">
       `;
     }
 
