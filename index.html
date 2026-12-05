@@ -2181,12 +2181,13 @@ async function loadTemperatureRecords() {
       const photoUrl = SUPABASE_URL +
         "/storage/v1" + photoData.signedURL;
 
-      photoHtml = `
-        <p>첨부 사진</p>
-        <img src="${photoUrl}" 
-     onclick="window.open(this.src, '_blank')"
-     style="width:100%; max-width:300px; border-radius:8px; cursor:zoom-in;">
-      `;
+photoHtml = `
+  <p>첨부 사진</p>
+  <a href="${photoUrl}" target="_blank" rel="noopener noreferrer">
+    <img src="${photoUrl}"
+         style="width:100%; max-width:300px; border-radius:8px; cursor:zoom-in;">
+  </a>
+`;
     } else {
       photoHtml = "<p>사진을 불러오지 못했습니다.</p>";
     }
