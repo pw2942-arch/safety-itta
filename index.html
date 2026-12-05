@@ -1932,11 +1932,12 @@ async function loadRiskRecords() {
       const photoUrl = SUPABASE_URL +
         "/storage/v1" + photoData.signedURL;
 
-      return `
-        <img src="${photoUrl}"
-     onclick="window.open(this.src, '_blank')"
-     style="width:100%; max-width:300px; border-radius:8px; cursor:zoom-in;">
-      `;
+     return `
+  <a href="${photoUrl}" target="_blank" rel="noopener noreferrer">
+    <img src="${photoUrl}"
+         style="width:100%; max-width:300px; border-radius:8px; cursor:zoom-in;">
+  </a>
+`;
     }
 
     list.innerHTML = (await Promise.all(records.map(async record => {
