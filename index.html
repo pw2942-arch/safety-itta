@@ -1061,19 +1061,20 @@ async function deleteRegistrationCode(registrationCode) {
     return;
   }
 
-  try {
-    const response = await fetch(
-      SUPABASE_URL +
-      "/rest/v1/business_registration_codes?registration_code=eq." +
-      encodeURIComponent(registrationCode),
-      {
-        method: "DELETE",
-        headers: {
-          "apikey": SUPABASE_PUBLISHABLE_KEY,
-          "Authorization": "Bearer " + adminToken
-        }
+try {
+  const response = await fetch(
+    SUPABASE_URL +
+    "/rest/v1/business_registration_codes?registration_code=eq." +
+    encodeURIComponent(registrationCode) +
+    "&used_at=is.null",
+    {
+      method: "DELETE",
+      headers: {
+        "apikey": SUPABASE_PUBLISHABLE_KEY,
+        "Authorization": "Bearer " + adminToken
       }
-    );
+    }
+  );
 
     if (!response.ok) {
       throw new Error("가입코드 삭제에 실패했습니다.");
