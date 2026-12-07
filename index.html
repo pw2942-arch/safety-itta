@@ -747,17 +747,28 @@ async function adminLogin() {
 
     adminToken = result.access_token;
 
-    const check = await fetch(SUPABASE_URL + "/rest/v1/business_applications?select=id&limit=1", {
-      headers: {
-        "apikey": SUPABASE_PUBLISHABLE_KEY,
-        "Authorization": "Bearer " + adminToken
-      }
-    });
-
-    if (!check.ok) {
-      adminToken = null;
-      throw new Error("관리자 권한이 확인되지 않습니다. 관리자 계정 등록 여부를 확인해 주세요.");
+    
+const check = await fetch(
+  SUPABASE_URL +
+  "/rest/v1/admin_users?select=user_id&user_id=eq." +
+  result.user.id,
+  {
+    headers: {
+      "apikey": SUPABASE_PUBLISHABLE_KEY,
+      "Authorization": "Bearer " + adminToken
     }
+  }
+);
+
+const adminRows = await check.json().catch(() => []);
+
+if (!check.ok || !Array.isArray(adminRows) || adminRows.length === 0) {
+  adminToken = null;
+  throw new Error(
+    "관리자 권한이 확인되지 않습니다. 관리자 계정 등록 여부를 확인해 주세요."
+  );
+}
+
 
     document.getElementById("adminLoginArea").classList.add("hidden");
     document.getElementById("adminDashboard").classList.remove("hidden");
