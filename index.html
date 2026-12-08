@@ -1243,6 +1243,7 @@ async function reviewApplication(id, status) {
   }
 }
 
+
 /* 관리자 로그아웃 */
 function adminLogout() {
   adminToken = null;
@@ -1251,10 +1252,19 @@ function adminLogout() {
   document.getElementById("adminDashboard").classList.add("hidden");
   document.getElementById("adminEmail").value = "";
   document.getElementById("adminPassword").value = "";
+
   document.getElementById("applicationList").innerHTML = "";
+  document.getElementById("adminBusinessList").innerHTML = "";
+  document.getElementById("registrationCodeList").innerHTML = "";
+
+  const recordArea = document.getElementById("adminRecordArea");
+  if (recordArea) {
+    recordArea.innerHTML = "";
+  }
 
   showAdminMessage("로그아웃되었습니다.");
 }
+
 
 /* 비밀번호 재설정 링크 확인 */
 function checkRecoveryLink() {
