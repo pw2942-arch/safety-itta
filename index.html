@@ -1698,7 +1698,7 @@ if (saveButton) {
     const installDate = document.getElementById("tempDate").value;
     const stickerStatus = document.getElementById("tempStatus").value;
     const memo = document.getElementById("tempMemo").value.trim();
-    const photo = document.getElementById("tempPhoto").files[0];
+    let photo = document.getElementById("tempPhoto").files[0];
 
     if (!location || !installDate || !stickerStatus) {
       alert("설치 장소, 설치 날짜, 스티커 상태를 입력해 주세요.");
@@ -1712,17 +1712,17 @@ if (photo && photo.type && !photo.type.startsWith("image/")) {
     let photoPath = null;
 
     if (photo) {
-      photo = await compressImageFile(photo);
+  const compressedPhoto = await compressImageFile(photo);
 
-      if (photo.size > 5 * 1024 * 1024) {
-  alert("압축 후에도 사진이 5MB를 초과합니다.");
-  return;
-}
+  if (compressedPhoto.size > 5 * 1024 * 1024) {
+    alert("압축 후에도 사진이 5MB를 초과합니다.");
+    return;
+  }
 
-      const safeName = photo.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-      const fileName = Date.now() + "_" + safeName;
-      photoPath = businessId + "/" + fileName;
-
+  const safeName = compressedPhoto.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+  const fileName = Date.now() + "_" + safeName;
+  photoPath = businessId + "/" + fileName;
+     
       const uploadResponse = await fetch(
         SUPABASE_URL + "/storage/v1/object/temperature-photos/" + photoPath,
         {
@@ -1730,9 +1730,9 @@ if (photo && photo.type && !photo.type.startsWith("image/")) {
           headers: {
             "apikey": SUPABASE_PUBLISHABLE_KEY,
             "Authorization": "Bearer " + token,
-            "Content-Type": photo.type || "application/octet-stream"
-          },
-          body: photo
+           "Content-Type": compressedPhoto.type || "image/jpeg"
+},
+body: compressedPhoto
         }
       );
 
