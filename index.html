@@ -1068,22 +1068,38 @@ async function loadAdminBusinesses() {
   }
 }
 
-  /* 관리자 사업장 검색 */
+/* 관리자 사업장 검색 */
 function filterAdminBusinesses() {
   const input = document.getElementById("adminBusinessSearch");
   const keyword = input.value.trim().toLowerCase();
 
-  const cards = document.querySelectorAll(
-    "#adminBusinessList .application"
-  );
+  const list = document.getElementById("adminBusinessList");
+  const cards = list.querySelectorAll(".application");
+
+  let visibleCount = 0;
 
   cards.forEach(card => {
     const name = card.querySelector("h3")?.textContent || "";
+    const matched = name.toLowerCase().includes(keyword);
 
-    card.style.display = name.toLowerCase().includes(keyword)
-      ? ""
-      : "none";
+    card.style.display = matched ? "" : "none";
+
+    if (matched) visibleCount++;
   });
+
+  let emptyMessage = document.getElementById("adminSearchEmpty");
+
+  if (!emptyMessage) {
+    emptyMessage = document.createElement("p");
+    emptyMessage.id = "adminSearchEmpty";
+    list.appendChild(emptyMessage);
+  }
+
+  emptyMessage.textContent =
+    visibleCount === 0 ? "검색 결과가 없습니다." : "";
+
+  emptyMessage.style.display =
+    visibleCount === 0 ? "block" : "none";
 }
   
 /* 공지사항 등록 */
