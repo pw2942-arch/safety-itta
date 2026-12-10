@@ -365,6 +365,13 @@ footer{text-align:center;color:#8793a3;font-size:12px;padding:25px 10px}
     <p id="dashboardBusinessName" style="font-size:14px;font-weight:500;"></p>
   </div>
 
+    <div class="dashboard-card" style="margin:15px 0;">
+    <h3>📢 소방서 공지사항</h3>
+    <div id="businessAnnouncementList">
+      공지사항을 불러오는 중입니다.
+    </div>
+  </div>
+
   <div class="dashboard-grid">
 
     <div class="dashboard-card" onclick="openTemperature()">
@@ -578,6 +585,7 @@ function showBusinessDashboard() {
   const name = sessionStorage.getItem("safetyitta_business") || "사업장";
   document.getElementById("dashboardBusinessName").textContent = name + " 안전관리 대시보드";
   showPage("businessDashboard");
+    loadBusinessAnnouncements();
 }
 
 /* 사업장 로그아웃 */
@@ -586,6 +594,69 @@ function businessLogout() {
   sessionStorage.removeItem("safetyitta_business");
   document.getElementById("loginPw").value = "";
   showPage("login");
+}
+
+
+/* 사업장 공지사항 불러오기 */
+async function loadBusinessAnnouncements() {
+  const list = document.getElementById("businessAnnouncementList");
+  const session = JSON.parse(
+    sessionStorage.getItem("safetyitta_session") || "null"
+  );
+
+  if (!session || !session.access_token) {
+    list.textContent = "로그인이 필요합니다.";
+    return;
+  }
+
+  list.textContent = "공지사항을 불러오는 중입니다.";
+
+  try {
+    const response = await fetch(
+      SUPABASE_URL +
+      "/rest/v1/announcements?select=id,title,content,is_pinned,created_at&order=is_pinned.desc,created_at.desc",
+      {
+        headers: {
+          "apikey": SUPABASE_PUBLISHABLE_KEY,
+          "Authorization": "Bearer " + session.access_token
+        }
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("공지사항을 불러오지 못했습니다.");
+    }
+
+    const announcements = await response.json();
+    list.innerHTML = "";
+
+    if (!announcements.length) {
+      list.textContent = "등록된 공지사항이 없습니다.";
+      return;
+    }
+
+    announcements.forEach(item => {
+      const card = document.createElement("div");
+      card.style.padding = "12px 0";
+      card.style.borderBottom = "1px solid #e5eaf0";
+
+      const title = document.createElement("h4");
+      title.textContent = (item.is_pinned ? "📌 " : "") + item.title;
+
+      const content = document.createElement("p");
+      content.textContent = item.content;
+      content.style.whiteSpace = "pre-wrap";
+
+      const date = document.createElement("small");
+      date.textContent = new Date(item.created_at).toLocaleDateString("ko-KR");
+
+      card.append(title, content, date);
+      list.appendChild(card);
+    });
+
+  } catch (error) {
+    list.textContent = error.message;
+  }
 }
 
 /* 메인 화면 메뉴 */
