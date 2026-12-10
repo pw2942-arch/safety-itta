@@ -252,8 +252,17 @@ footer{text-align:center;color:#8793a3;font-size:12px;padding:25px 10px}
           <button class="secondary" onclick="adminLogout()">로그아웃</button>
         </div>
 
-        <button class="secondary" onclick="loadApplications()">목록 새로고침</button>
-        <div id="applicationList" style="margin-top:15px"></div>
+        <details style="margin-top:15px;">
+  <summary style="cursor:pointer;font-weight:700;padding:12px 0;">
+    가입 신청 목록 펼쳐보기
+  </summary>
+
+  <button class="secondary" onclick="loadApplications()">
+    목록 새로고침
+  </button>
+
+  <div id="applicationList" style="margin-top:15px"></div>
+</details>
 
 <hr style="margin:25px 0;">
 
