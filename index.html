@@ -304,6 +304,28 @@ footer{text-align:center;color:#8793a3;font-size:12px;padding:25px 10px}
 </button>
 
 <div id="adminBusinessList" style="margin-top:15px"></div>
+        <hr style="margin:25px 0;">
+
+<h3>공지사항 관리</h3>
+
+<label for="announcementTitle">공지 제목</label>
+<input id="announcementTitle" type="text" placeholder="공지 제목을 입력하세요">
+
+<label for="announcementContent">공지 내용</label>
+<textarea id="announcementContent" rows="5" placeholder="공지 내용을 입력하세요"></textarea>
+
+<label style="display:flex;align-items:center;gap:8px;margin:12px 0;">
+  <input id="announcementPinned" type="checkbox" style="width:auto;">
+  중요 공지로 상단 고정
+</label>
+
+<button class="primary" onclick="saveAnnouncement()">
+  공지사항 등록
+</button>
+
+<div id="announcementMessage" class="message"></div>
+
+<div id="adminAnnouncementList" style="margin-top:15px"></div>
       </div>
 
       <div id="adminMessage" class="message"></div>
@@ -804,7 +826,8 @@ if (!check.ok || !Array.isArray(adminRows) || adminRows.length === 0) {
     showAdminMessage("관리자 로그인에 성공했습니다.");
 await loadApplications();
 await loadAdminBusinesses();
-await loadRegistrationCodes();    
+await loadRegistrationCodes(); 
+    await loadAdminAnnouncements();
     
   } catch (error) {
     showAdminMessage(error.message);
@@ -939,6 +962,188 @@ async function loadAdminBusinesses() {
   } catch (error) {
     console.error(error);
     list.textContent = error.message;
+  }
+  
+/* 공지사항 등록 */
+async function saveAnnouncement() {
+  if (!adminToken) return;
+
+  const title = document.getElementById("announcementTitle").value.trim();
+  const content = document.getElementById("announcementContent").value.trim();
+  const isPinned = document.getElementById("announcementPinned").checked;
+  const message = document.getElementById("announcementMessage");
+
+  if (!title || !content) {
+    message.textContent = "제목과 내용을 모두 입력해 주세요.";
+    return;
+  }
+
+  try {
+    const response = await fetch(
+      SUPABASE_URL + "/rest/v1/announcements",
+      {
+        method: "POST",
+        headers: {
+          "apikey": SUPABASE_PUBLISHABLE_KEY,
+          "Authorization": "Bearer " + adminToken,
+          "Content-Type": "application/json",
+          "Prefer": "return=minimal"
+        },
+        body: JSON.stringify({
+          title: title,
+          content: content,
+          is_pinned: isPinned
+        })
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("공지사항 등록에 실패했습니다.");
+    }
+
+    document.getElementById("announcementTitle").value = "";
+    document.getElementById("announcementContent").value = "";
+    document.getElementById("announcementPinned").checked = false;
+
+    message.textContent = "공지사항이 등록되었습니다.";
+    loadAdminAnnouncements();
+
+  } catch (error) {
+    message.textContent = error.message;
+  }
+}
+
+/* 관리자 공지사항 목록 */
+async function loadAdminAnnouncements() {
+  if (!adminToken) return;
+
+  const list = document.getElementById("adminAnnouncementList");
+  list.textContent = "공지사항을 불러오는 중입니다.";
+
+  try {
+    const response = await fetch(
+      SUPABASE_URL +
+      "/rest/v1/announcements?select=*&order=is_pinned.desc,created_at.desc",
+      {
+        headers: {
+          "apikey": SUPABASE_PUBLISHABLE_KEY,
+          "Authorization": "Bearer " + adminToken
+        }
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("공지사항 목록을 불러오지 못했습니다.");
+    }
+
+    const announcements = await response.json();
+    list.innerHTML = "";
+
+    if (!announcements.length) {
+      list.textContent = "등록된 공지사항이 없습니다.";
+      return;
+    }
+
+    announcements.forEach(item => {
+      const card = document.createElement("div");
+      card.className = "application";
+
+      const title = document.createElement("h3");
+      title.textContent = (item.is_pinned ? "📌 " : "") + item.title;
+
+      const content = document.createElement("p");
+      content.textContent = item.content;
+      content.style.whiteSpace = "pre-wrap";
+
+      const date = document.createElement("p");
+      date.textContent = new Date(item.created_at).toLocaleDateString("ko-KR");
+
+      const editButton = document.createElement("button");
+      editButton.textContent = "수정";
+      editButton.onclick = () => editAnnouncement(item);
+
+      const deleteButton = document.createElement("button");
+      deleteButton.textContent = "삭제";
+      deleteButton.className = "secondary";
+      deleteButton.onclick = () => deleteAnnouncement(item.id);
+
+      card.append(title, content, date, editButton, deleteButton);
+      list.appendChild(card);
+    });
+
+  } catch (error) {
+    list.textContent = error.message;
+  }
+}
+
+/* 공지사항 수정 */
+async function editAnnouncement(item) {
+  const title = prompt("공지 제목을 수정하세요.", item.title);
+  if (title === null) return;
+
+  const content = prompt("공지 내용을 수정하세요.", item.content);
+  if (content === null) return;
+
+  const pinned = confirm("중요 공지로 상단 고정할까요?");
+
+  if (!title.trim() || !content.trim()) {
+    alert("제목과 내용을 입력해 주세요.");
+    return;
+  }
+
+  try {
+    const response = await fetch(
+      SUPABASE_URL + "/rest/v1/announcements?id=eq." + item.id,
+      {
+        method: "PATCH",
+        headers: {
+          "apikey": SUPABASE_PUBLISHABLE_KEY,
+          "Authorization": "Bearer " + adminToken,
+          "Content-Type": "application/json",
+          "Prefer": "return=minimal"
+        },
+        body: JSON.stringify({
+          title: title.trim(),
+          content: content.trim(),
+          is_pinned: pinned,
+          updated_at: new Date().toISOString()
+        })
+      }
+    );
+
+    if (!response.ok) throw new Error("공지사항 수정에 실패했습니다.");
+
+    alert("공지사항이 수정되었습니다.");
+    loadAdminAnnouncements();
+
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+/* 공지사항 삭제 */
+async function deleteAnnouncement(id) {
+  if (!confirm("이 공지사항을 삭제할까요?")) return;
+
+  try {
+    const response = await fetch(
+      SUPABASE_URL + "/rest/v1/announcements?id=eq." + id,
+      {
+        method: "DELETE",
+        headers: {
+          "apikey": SUPABASE_PUBLISHABLE_KEY,
+          "Authorization": "Bearer " + adminToken
+        }
+      }
+    );
+
+    if (!response.ok) throw new Error("공지사항 삭제에 실패했습니다.");
+
+    alert("공지사항이 삭제되었습니다.");
+    loadAdminAnnouncements();
+
+  } catch (error) {
+    alert(error.message);
   }
 }
 
