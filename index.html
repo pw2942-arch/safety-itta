@@ -266,75 +266,90 @@ footer{text-align:center;color:#8793a3;font-size:12px;padding:25px 10px}
 
 <hr style="margin:25px 0;">
 
-<h2>가입코드 발급 및 관리</h2>
+<details style="margin-top:15px;">
+  <summary style="cursor:pointer;font-weight:700;padding:12px 0;">
+    가입코드 발급 및 관리 펼쳐보기
+  </summary>
 
-<div class="form-group">
-  <label for="codeBusinessName">사업장명</label>
+  <div class="form-group">
+    <label for="codeBusinessName">사업장명</label>
     <input
-    id="codeBusinessName"
-    type="text"
-    placeholder="사업장명을 입력하세요"
-  >
+      id="codeBusinessName"
+      type="text"
+      placeholder="사업장명을 입력하세요"
+    >
 
-  <label for="codeRegistration">가입코드</label>
-  <input
-    id="codeRegistration"
-    type="text"
-    placeholder="예: JS26-A7K9"
-  >
+    <label for="codeRegistration">가입코드</label>
+    <input
+      id="codeRegistration"
+      type="text"
+      placeholder="예: JS26-A7K9"
+    >
 
-  <label for="codeExpiry">만료일 (선택)</label>
-  <input
-    id="codeExpiry"
-    type="date"
-  >
+    <label for="codeExpiry">만료일 (선택)</label>
+    <input
+      id="codeExpiry"
+      type="date"
+    >
+
+    <button
+      class="primary"
+      onclick="createRegistrationCode()"
+    >
+      가입코드 발급
+    </button>
+  </div>
+
+  <div id="registrationCodeList" style="margin-top:15px"></div>
 
   <button
-    class="primary"
-    onclick="createRegistrationCode()"
+    class="secondary"
+    onclick="loadRegistrationCodes()"
   >
-    가입코드 발급
+    발급 코드 목록 새로고침
   </button>
-</div>
+</details>
 
-<div id="registrationCodeList" style="margin-top:15px"></div>
-
-<button
-  class="secondary"
-  onclick="loadRegistrationCodes()"
->
-  발급 코드 목록 새로고침
-</button>        
         
 <hr style="margin:25px 0;">
  
-<button class="secondary" onclick="loadAdminBusinesses()">
-  사업장 목록 새로고침
-</button>
+<details style="margin-top:15px;">
+  <summary style="cursor:pointer;font-weight:700;padding:12px 0;">
+    사업장 안전관리 현황 펼쳐보기
+  </summary>
 
-<div id="adminBusinessList" style="margin-top:15px"></div>
-        <hr style="margin:25px 0;">
+  <button class="secondary" onclick="loadAdminBusinesses()">
+    사업장 목록 새로고침
+  </button>
 
-<h3>공지사항 관리</h3>
+  <div id="adminBusinessList" style="margin-top:15px"></div>
+</details>
 
-<label for="announcementTitle">공지 제목</label>
-<input id="announcementTitle" type="text" placeholder="공지 제목을 입력하세요">
+<hr style="margin:25px 0;">
+<details style="margin-top:15px;">
+  <summary style="cursor:pointer;font-weight:700;padding:12px 0;">
+    공지사항 관리 펼쳐보기
+  </summary>
 
-<label for="announcementContent">공지 내용</label>
-<textarea id="announcementContent" rows="5" placeholder="공지 내용을 입력하세요"></textarea>
+  <label for="announcementTitle">공지 제목</label>
+  <input id="announcementTitle" type="text" placeholder="공지 제목을 입력하세요">
 
-<label style="display:flex;align-items:center;gap:8px;margin:12px 0;">
-  <input id="announcementPinned" type="checkbox" style="width:auto;">
-  중요 공지로 상단 고정
-</label>
+  <label for="announcementContent">공지 내용</label>
+  <textarea id="announcementContent" rows="5" placeholder="공지 내용을 입력하세요"></textarea>
 
-<button class="primary" onclick="saveAnnouncement()">
-  공지사항 등록
-</button>
+  <label style="display:flex;align-items:center;gap:8px;margin:12px 0;">
+    <input id="announcementPinned" type="checkbox" style="width:auto;">
+    중요 공지로 상단 고정
+  </label>
 
-<div id="announcementMessage" class="message"></div>
+  <button class="primary" onclick="saveAnnouncement()">
+    공지사항 등록
+  </button>
 
-<div id="adminAnnouncementList" style="margin-top:15px"></div>
+  <div id="announcementMessage" class="message"></div>
+
+  <div id="adminAnnouncementList" style="margin-top:15px"></div>
+</details>
       </div>
 
       <div id="adminMessage" class="message"></div>
