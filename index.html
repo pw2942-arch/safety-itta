@@ -436,7 +436,44 @@ footer{text-align:center;color:#8793a3;font-size:12px;padding:25px 10px}
 
   <div class="dashboard-footer">SAFE ON · 안전을 켜다</div>
 </div>
+<!-- 사업장 비밀번호 변경 화면 -->
+<div id="passwordChangePage" class="hidden" style="padding:25px 20px;">
 
+  <h2>🔐 비밀번호 변경</h2>
+
+  <p style="line-height:1.6;">
+    임시 비밀번호로 로그인했습니다.<br>
+    안전한 서비스 이용을 위해 새 비밀번호를 설정해 주세요.
+  </p>
+
+  <label for="currentBusinessPassword">현재 비밀번호(임시 비밀번호)</label>
+  <input
+    id="currentBusinessPassword"
+    type="password"
+    placeholder="현재 비밀번호 입력"
+  >
+
+  <label for="newBusinessPassword">새 비밀번호</label>
+  <input
+    id="newBusinessPassword"
+    type="password"
+    placeholder="새 비밀번호 10자 이상"
+  >
+
+  <label for="confirmBusinessPassword">새 비밀번호 확인</label>
+  <input
+    id="confirmBusinessPassword"
+    type="password"
+    placeholder="새 비밀번호 다시 입력"
+  >
+
+  <button onclick="changeBusinessPassword()">
+    비밀번호 변경하기
+  </button>
+
+  <p id="passwordChangeMessage"></p>
+
+</div>
   
 <!-- 온도변화 스티커 관리 화면 -->
 <div id="temperaturePage" class="hidden">
@@ -598,10 +635,12 @@ let recoveryToken = null;
 /* 화면 전환 */
 function showPage(page) {
   const isBusinessDashboard = page === "businessDashboard";
+  const isPasswordChange = page === "passwordChangePage";
 
-  document.getElementById("intro").classList.toggle("hidden", isBusinessDashboard);
-  document.getElementById("mainPanel").classList.toggle("hidden", isBusinessDashboard);
+  document.getElementById("intro").classList.toggle("hidden", isBusinessDashboard || isPasswordChange);
+  document.getElementById("mainPanel").classList.toggle("hidden", isBusinessDashboard || isPasswordChange);
   document.getElementById("businessDashboard").classList.toggle("hidden", !isBusinessDashboard);
+  document.getElementById("passwordChangePage").classList.toggle("hidden", !isPasswordChange);
 
   ["login", "join", "admin"].forEach(name => {
     document.getElementById(name + "Page").classList.toggle("hidden", name !== page);
@@ -611,7 +650,10 @@ function showPage(page) {
   showMessage("");
   showAdminMessage("");
 }
-
+/* 비밀번호 변경 화면 표시 */
+function showPasswordChangePage() {
+  showPage("passwordChangePage");
+}
 /* 사업장 메인 화면 */
 function showBusinessDashboard() {
   const name = sessionStorage.getItem("safetyitta_business") || "사업장";
@@ -624,6 +666,7 @@ function showBusinessDashboard() {
 function businessLogout() {
   sessionStorage.removeItem("safetyitta_session");
   sessionStorage.removeItem("safetyitta_business");
+  sessionStorage.removeItem("safetyitta_business_id");
   document.getElementById("loginPw").value = "";
   showPage("login");
 }
@@ -774,7 +817,77 @@ async function sendRequest(data) {
 
   return result;
 }
+/* 사업장 비밀번호 변경 요청 */
+async function changeBusinessPassword() {
+  const currentPassword =
+    document.getElementById("currentBusinessPassword").value;
 
+  const newPassword =
+    document.getElementById("newBusinessPassword").value;
+
+  const confirmPassword =
+    document.getElementById("confirmBusinessPassword").value;
+
+  const message =
+    document.getElementById("passwordChangeMessage");
+
+  if (!currentPassword || !newPassword || !confirmPassword) {
+    message.textContent = "모든 항목을 입력해 주세요.";
+    return;
+  }
+
+  if (newPassword.length < 10) {
+    message.textContent = "새 비밀번호는 10자 이상이어야 합니다.";
+    return;
+  }
+
+  if (newPassword !== confirmPassword) {
+    message.textContent = "새 비밀번호가 서로 일치하지 않습니다.";
+    return;
+  }
+
+  const session = JSON.parse(
+    sessionStorage.getItem("safetyitta_session") || "null"
+  );
+
+  if (!session || !session.access_token) {
+    message.textContent = "로그인 정보가 없습니다. 다시 로그인해 주세요.";
+    return;
+  }
+
+  try {
+    const response = await fetch(FUNCTION_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": SUPABASE_PUBLISHABLE_KEY,
+        "Authorization": "Bearer " + session.access_token
+      },
+      body: JSON.stringify({
+        action: "change_password",
+        currentPassword,
+        newPassword
+      })
+    });
+
+    const result = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error(result.message || "비밀번호 변경에 실패했습니다.");
+    }
+
+    document.getElementById("currentBusinessPassword").value = "";
+    document.getElementById("newBusinessPassword").value = "";
+    document.getElementById("confirmBusinessPassword").value = "";
+
+    message.textContent = "비밀번호가 변경되었습니다.";
+
+    showBusinessDashboard();
+
+  } catch (error) {
+    message.textContent = error.message;
+  }
+}
 /* 사업장 가입 신청 */
 async function signup() {
   const businessName = document.getElementById("joinName").value.trim();
@@ -856,8 +969,11 @@ async function login() {
     sessionStorage.setItem("safetyitta_business", businessName);
     sessionStorage.setItem("safetyitta_business_id", result.session.business_id);
 
-    showBusinessDashboard();
-
+    if (result.must_change_password === true) {
+  showPasswordChangePage();
+} else {
+  showBusinessDashboard();
+}
   } catch (error) {
     showMessage(error.message);
 
